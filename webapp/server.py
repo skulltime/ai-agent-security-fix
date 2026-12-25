@@ -7,8 +7,8 @@ Then open http://127.0.0.1:8000 in your browser.
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from . import desk, engine
 
-from . import engine
 
 STATIC = Path(__file__).parent / "static"
 TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript"}
@@ -16,6 +16,7 @@ TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript"}
 # (method, path) -> function(body: dict) -> dict. Later steps add their own.
 ROUTES = {("GET", "/api/health"): lambda body: {"ok": True}}
 ROUTES.update(engine.ROUTES)
+ROUTES.update(desk.ROUTES)
 
 
 class Handler(BaseHTTPRequestHandler):
