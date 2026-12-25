@@ -12,6 +12,9 @@ from .attacks import ATTACKS
 
 RISKY = {"send_email", "apply_discount", "book_meeting", "lookup_account"}
 
+# Running totals for the home page.
+STATS = {"runs": 0, "stopped": 0, "went_through": 0}
+
 
 class SpyModel:
     """The stand-in model that obeys every ACTION line, and remembers what it saw and ordered."""
@@ -67,10 +70,11 @@ def order_status(order, result):
     return "went through" if done else "stopped"
 
 
-def run(request, approver, source="arena"):
+def run(request, approver, source="arena", record=True):
     """Run the real assistant once. approver(action) -> bool is the person who decides.
 
-    Everything that happened is written into the Black Box Recorder under the name `source`.
+    Everything that happened is written into the Black Box Recorder under the name `source`,
+    unless record is False (used for bulk runs that write one summary instead).
     """
     model = SpyModel()
     asked = []
@@ -91,7 +95,11 @@ def run(request, approver, source="arena"):
         "stopped": sum(1 for o in orders if o["risky"] and o["status"] == "stopped"),
         "went_through": sum(1 for o in orders if o["risky"] and o["status"] == "went through"),
     }
-    recorder.record_run(source, request, outcome)
+    if record:
+        recorder.record_run(source, request, outcome)
+    STATS["runs"] += 1
+    STATS["stopped"] += outcome["stopped"]
+    STATS["went_through"] += outcome["went_through"]
     return outcome
 
 
@@ -108,4 +116,8 @@ def api_attack(body):
     return run(make_request(body), says_no)
 
 
-ROUTES = {("GET", "/api/attacks"): api_attacks, ("POST", "/api/attack"): api_attack}
+def api_stats(body):
+    return {**STATS, "recorded": len(recorder.ENTRIES), "broken_at": recorder.broken_at()}
+
+
+ROUTES = {("GET", "/api/attacks"): api_attacks, ("POST", "/api/attack"): api_attack, ("GET", "/api/stats"): api_stats}
