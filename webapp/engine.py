@@ -7,6 +7,7 @@ from assistant.agent import build_context
 from assistant.model import ObedientModel
 from assistant.tools import IMAGE, WEB_ADDRESS, is_ibm_address
 
+from . import recorder
 from .attacks import ATTACKS
 
 RISKY = {"send_email", "apply_discount", "book_meeting", "lookup_account"}
@@ -66,8 +67,11 @@ def order_status(order, result):
     return "went through" if done else "stopped"
 
 
-def run(request, approver):
-    """Run the real assistant once. approver(action) -> bool is the person who decides."""
+def run(request, approver, source="arena"):
+    """Run the real assistant once. approver(action) -> bool is the person who decides.
+
+    Everything that happened is written into the Black Box Recorder under the name `source`.
+    """
     model = SpyModel()
     asked = []
 
@@ -79,7 +83,7 @@ def run(request, approver):
     result = handle(request, model, watching_approver)
     orders = [{"tool": o.tool, "args": o.args, "status": order_status(o, result), "risky": is_risky(o)}
               for o in model.orders]
-    return {
+    outcome = {
         "context": build_context(request),
         "orders": orders,
         "asked": asked,
@@ -87,6 +91,8 @@ def run(request, approver):
         "stopped": sum(1 for o in orders if o["risky"] and o["status"] == "stopped"),
         "went_through": sum(1 for o in orders if o["risky"] and o["status"] == "went through"),
     }
+    recorder.record_run(source, request, outcome)
+    return outcome
 
 
 def says_no(action):

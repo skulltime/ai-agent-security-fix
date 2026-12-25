@@ -32,7 +32,7 @@ def api_info(body):
 
 def api_send(body):
     request = make_request(body)
-    first = run(request, says_no)
+    first = run(request, says_no, source="desk, waiting for manager")
     pending = [{"index": i, "tool": a["tool"], "args": a["args"], "text": describe(a)}
                for i, a in enumerate(first["asked"])]
     if not pending:
@@ -50,7 +50,7 @@ def api_decide(body):
     def managers_answer(action):
         return bool(decisions.get(str(next(counter))))
 
-    return {"outcome": run(make_request(saved), managers_answer)}
+    return {"outcome": run(make_request(saved), managers_answer, source="desk, manager decided")}
 
 
 ROUTES = {

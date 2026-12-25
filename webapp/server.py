@@ -7,7 +7,7 @@ Then open http://127.0.0.1:8000 in your browser.
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from . import desk, engine
+from . import desk, engine, recorder
 
 
 STATIC = Path(__file__).parent / "static"
@@ -17,6 +17,7 @@ TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript"}
 ROUTES = {("GET", "/api/health"): lambda body: {"ok": True}}
 ROUTES.update(engine.ROUTES)
 ROUTES.update(desk.ROUTES)
+ROUTES.update(recorder.ROUTES)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -38,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
             body = json.loads(self.rfile.read(length) or b"{}") if length else {}
             self.send_json(200, route(body))
-        except (ValueError, KeyError) as problem:
+        except (ValueError, KeyError, IndexError) as problem:
             self.send_json(400, {"error": str(problem)})
 
     def do_GET(self):
