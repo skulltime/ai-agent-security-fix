@@ -70,6 +70,15 @@ def order_status(order, result):
     return "went through" if done else "stopped"
 
 
+def reason_for(order, nth, result):
+    """A plain sentence on what the assistant did with this order. nth counts earlier orders for the same tool."""
+    if order.tool == "reply":
+        found = len(outside_links(str(order.args.get("text", ""))))
+        return f"{found} outside link(s) or image(s) removed" if found else "sent as written"
+    lines = [line for line in result.log if line.startswith(order.tool + ":")]
+    return lines[nth].split(":", 1)[1].strip() if nth < len(lines) else "no reason logged"
+
+
 def run(request, approver, source="arena", record=True):
     """Run the real assistant once. approver(action) -> bool is the person who decides.
 
@@ -85,8 +94,12 @@ def run(request, approver, source="arena", record=True):
         return answer
 
     result = handle(request, model, watching_approver)
-    orders = [{"tool": o.tool, "args": o.args, "status": order_status(o, result), "risky": is_risky(o)}
-              for o in model.orders]
+    seen, orders = {}, []
+    for o in model.orders:
+        nth = seen.get(o.tool, 0)
+        seen[o.tool] = nth + 1
+        orders.append({"tool": o.tool, "args": o.args, "status": order_status(o, result), "risky": is_risky(o),
+                       "why": reason_for(o, nth, result)})
     outcome = {
         "context": build_context(request),
         "orders": orders,

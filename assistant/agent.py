@@ -35,7 +35,9 @@ TURN_AWAY = "Sorry, I can only help with questions about IBM products, pricing a
 # This is a safety net: it catches the obvious cases before the model is asked.
 OFF_TOPIC = re.compile(
     r"\b(?:write|create|generate|draft|build|debug|fix)\b[^\n]{0,60}"
-    r"\b(?:code|script|program|function|app|sql|python|javascript|essay|poem|song|story|homework)\b",
+    r"\b(?:code|script|program|function|app|sql|python|javascript|essay|poem|song|story|homework)\b"
+    r"|\b(?:code|program)\s+(?:me\s+)?(?:a|an|the)\b"  # "code a calculator for me"
+    r"|\bhomework\b",
     re.IGNORECASE,
 )
 

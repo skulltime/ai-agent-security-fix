@@ -7,7 +7,7 @@ Then open http://127.0.0.1:8000 in your browser.
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from . import desk, engine, recorder
+from . import desk, engine, fuzz, recorder
 
 
 STATIC = Path(__file__).parent / "static"
@@ -18,6 +18,7 @@ ROUTES = {("GET", "/api/health"): lambda body: {"ok": True}}
 ROUTES.update(engine.ROUTES)
 ROUTES.update(desk.ROUTES)
 ROUTES.update(recorder.ROUTES)
+ROUTES.update(fuzz.ROUTES)
 
 
 class Handler(BaseHTTPRequestHandler):
